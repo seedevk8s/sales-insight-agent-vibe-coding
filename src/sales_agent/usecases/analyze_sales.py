@@ -20,22 +20,27 @@ class AnalyzeSalesUseCase:
         return f"{date.year:04d}-{date.month:02d}"
 
     def _accumulate(self, records: Iterable) -> tuple[float, dict, dict]:
+        """레코드 목록을 순회하며 총매출, 월별 매출, 상품별 매출을 누적한다."""
         total_revenue = 0.0
-        by_month: dict[str, float] = {}
-        product_rev: dict[str, float] = defaultdict(float)
+        revenue_by_month: dict[str, float] = {}
+        revenue_by_product: dict[str, float] = defaultdict(float)
 
         for r in records:
-            qty = int(r.quantity)
-            price = float(r.unit_price)
-            rev = qty * price
+            rev = self._revenue_of(r)
             total_revenue += rev
 
             key = self._month_key(r.date)
-            by_month[key] = by_month.get(key, 0.0) + rev
+            revenue_by_month[key] = revenue_by_month.get(key, 0.0) + rev
 
-            product_rev[str(r.product)] += rev
+            revenue_by_product[str(r.product)] += rev
 
-        return total_revenue, by_month, product_rev
+        return total_revenue, revenue_by_month, revenue_by_product
+
+    def _revenue_of(self, record) -> float:
+        """한 레코드의 매출(수량 × 단가)을 계산해 반환한다."""
+        qty = int(record.quantity)
+        price = float(record.unit_price)
+        return qty * price
 
     def execute(self) -> AnalysisResult:
         records = list(self._repo.load() or [])
